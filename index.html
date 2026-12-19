@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="build" content="b01f8d058999">
+<meta name="build" content="bce6c595ef68">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#f3e5d0">
 <title>Chia Bánh Phân Số – Một Phần Mấy</title>
@@ -636,7 +636,7 @@ function nextQ(first) { if (!first) qi++; if (qi >= PER) { won = true; return se
 function choose(o) {
   if (wait || won || !o || o.bad) return;
   if (o.ok) { sfx.right(); if (window.FX) FX.progress(qi + 1); Q.done = 1; Q.reveal = 0.001; const cx = W / 2, cy = VIS.y + VIS.h / 2; for (let k = 0; k < 22; k++) parts.push({ x: cx, y: cy, vx: rand(-220, 220) * U, vy: rand(-320, -60) * U, life: rand(0.6, 1.2), col: ['#ff7043', '#ffd54f', '#f48fb1', '#81c784'][k % 4] }); wait = Q.type === 'cmp' ? 2.2 : 1.3; }
-  else { miss++; o.bad = 1; sfx.wrong(); toast('🤔 Chưa đúng! ' + Q.hint, 4200); }
+  else { miss++; o.bad = 1; sfx.wrong(); toast('🤔 ' + (o.kind === 'frac' ? `Bạn chọn ${readFrac(o.k, o.n)}. ` : o.kind === 'name' ? `${o.t} ăn ${readFrac(o.f[0], o.f[1])}: bánh chia càng nhiều phần thì mỗi phần càng nhỏ. ` : '') + Q.hint, 5200); }
   updHud();
 }
 function winCard() {
