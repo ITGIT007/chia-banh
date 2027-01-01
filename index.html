@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="build" content="10ea3414cda4">
+<meta name="build" content="700a531e2f8d">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#f3e5d0">
 <title>Chia Bánh Phân Số – Một Phần Mấy</title>
@@ -218,12 +218,16 @@
     'nha-khoa-hoc-nhi': ['#c6efe2', '🔬', '', 50, 66, 54, '🧪', 'tilt', 90, 72, 34],
     'pho-den-ghi-nho': ['#ffd2a1', '🏮', 'blink', 38, 58, 42, '🏮', 'swing', 80, 66, 48],
     'que-diem': ['#ffe3b0', '🔥', 'pulse', 78, 44, 34, '🧮', '', 50, 80, 42],
+    'che-tao-robot': ['#33475f', '🤖', 'hop', 54, 72, 54, '🔧', 'blink', 94, 38, 28],
     'robot-lap-trinh': ['#cfe0ea', '🤖', 'hop', 54, 72, 54, '⚡', 'blink', 94, 38, 28],
     'rubik-cua-be': ['#ffe0b0', '🧩', 'spin', 60, 62, 54, '✨', 'blink', 92, 34, 26],
     'tham-tu-vuon-thu': ['#d8ecb4', '🦁', '', 50, 74, 50, '🔎', 'drive', 74, 44, 38],
     'thanh-pho-nho': ['#bfe6ff', '🏙️', '', 60, 66, 60, '🚕', 'drive', 60, 96, 24],
     'theu-mot-net': ['#ffd0d8', '🧵', 'tilt', 48, 72, 46, '🪡', 'chop', 84, 46, 38],
     'tho-moc-nhi': ['#f0d0a0', '🪵', '', 56, 82, 46, '🪚', 'drive', 60, 50, 42],
+    'co-ganh': ['#f3cf9a', '♟️', 'hop', 50, 68, 54, '🏮', 'swing', 90, 40, 30],
+    'do-qua-song': ['#aee0ea', '🛶', 'tilt', 60, 82, 54, '🐐', 'hop', 60, 42, 34],
+    'day-thoc-vao-kho': ['#d9ecae', '🧑‍🌾', 'drive', 42, 66, 46, '🌾', 'tilt', 84, 72, 40],
     'tranh-bo-ruong': ['#d4ecaa', '🌾', 'tilt', 48, 68, 54, '🐲', 'hop', 86, 76, 38],
     'tuan-tra-an-toan': ['#ffe39c', '🦺', '', 52, 72, 52, '🔦', 'swing', 90, 50, 34],
     'vuon-rau': ['#cfeeb0', '🥕', 'hop', 44, 72, 44, '🥬', 'tilt', 82, 74, 42],
@@ -821,7 +825,7 @@ const readFrac = (k, n) => `${k === 1 ? 'một' : READ[k] === 'tư' ? 'bốn' : 
 const SHAPES = ['round', 'square', 'bar'];
 const SHN = { round: 'bánh gato', square: 'bánh chưng', bar: 'thanh sô-cô-la' };
 const PEOPLE = ['👦', '👧', '👩', '👨', '👵', '👴', '🧒', '👶', '🧑'];
-const NAMES = ['An', 'Bình', 'Chi', 'Dũng', 'Hoa', 'Khôi', 'Lan', 'Minh'];
+const PET = { 'Thỏ': '🐰', 'Gấu': '🐻', 'Mèo': '🐱', 'Hổ': '🐯', 'Khỉ': '🐵', 'Cáo': '🦊', 'Ếch': '🐸', 'Lợn': '🐷' }, NAMES = Object.keys(PET);
 const LEVELS = Array.from({ length: 24 }, (_, i) => ({ seed: 7301 + i * 811, i }));
 const ZONE = i => i < 4 ? 'Một phần hai, ba, tư' : i < 8 ? 'Đến một phần sáu' : i < 12 ? 'Chia đều cho cả nhà' : i < 16 ? 'Miếng nào to hơn' : i < 20 ? 'Nhiều phần tô màu' : 'Thử thách';
 const PER = 5;
@@ -936,13 +940,13 @@ const GAME = {
     else if (Q.type === 'share') { const n = Q.ppl.length, ps = Math.min(V.w / (n + 1), V.h * 0.26, 64 * U), cs = Math.min(V.h * 0.58, V.w * 0.45); drawCake(c, cx, V.y + cs * 0.55 + 4, cs * (Q.cake.sh === 'bar' ? 0.75 : 1), Q.cake, Q.reveal ? 8 * U * Q.reveal : 0);
       c.font = `${ps}px "Segoe UI Emoji", sans-serif`; Q.ppl.forEach((p, i) => c.fillText(p, cx + (i - (n - 1) / 2) * ps * 1.15, V.y + V.h - ps * 0.6)); }
     else { const sz2 = Math.min(V.h * 0.6, V.w * 0.3); Q.pair.forEach(([nm, d], i) => { const px = cx + (i ? 1 : -1) * Math.min(V.w * 0.24, sz2 * 1.25); const ck = { sh: Q.sh, w: equal(d), s: Array.from({ length: d }, (_, k) => k === 0 && Q.reveal > 0) }; drawCake(c, px, V.y + sz2 * 0.6, sz2 * (Q.sh === 'bar' ? 0.7 : 0.9), ck, Q.reveal ? 6 * U : 0);
-      c.fillStyle = '#4e342e'; c.font = `800 ${Math.min(22 * U, sz2 * 0.16)}px "Segoe UI", sans-serif`; c.fillText(`${['🧒', '👧'][i]} ${nm}: ${readFrac(1, d)}`, px, V.y + sz2 * 1.25); }); }
+      c.fillStyle = '#4e342e'; c.font = `800 ${Math.min(22 * U, sz2 * 0.16)}px "Segoe UI", sans-serif`; c.fillText(`${PET[nm]} ${nm}: ${readFrac(1, d)}`, px, V.y + sz2 * 1.25); }); }
     // đáp án
     for (const b of BTN) { const o = b.o, hov = inR(b, ptr.x, ptr.y) && !wait; c.globalAlpha = o.bad ? 0.35 : 1; c.fillStyle = 'rgba(0,0,0,0.2)'; roundRect(c, b.x + 3, b.y + 5, b.w, b.h, 16); c.fill(); c.fillStyle = Q.done && o.ok ? '#c8e6c9' : hov ? '#fff8e1' : '#fffdf7'; roundRect(c, b.x, b.y - (hov ? 3 : 0), b.w, b.h, 16); c.fill(); c.strokeStyle = Q.done && o.ok ? '#43a047' : '#d7a86e'; c.lineWidth = 3; c.stroke();
       const bx = b.x + b.w / 2, by = b.y + b.h / 2 - (hov ? 3 : 0);
       if (o.kind === 'frac') { drawFrac(c, bx, by - b.h * 0.08, Math.min(b.h * 0.3, 40 * U), o.k, o.n); c.font = `600 ${Math.min(b.h * 0.13, 15 * U)}px "Segoe UI", sans-serif`; c.fillStyle = '#8d6e63'; c.fillText(readFrac(o.k, o.n), bx, b.y + b.h - b.h * 0.12); }
       else if (o.kind === 'cake') drawCake(c, bx, by, Math.min(b.w, b.h) * (o.cake.sh === 'bar' ? 0.62 : 0.78), o.cake);
-      else { c.font = `${Math.min(b.h * 0.42, 44 * U)}px "Segoe UI Emoji", sans-serif`; c.fillText(o.t === Q.pair[0][0] ? '🧒' : '👧', bx - b.w * 0.22, by); c.fillStyle = '#4e342e'; c.font = `800 ${Math.min(b.h * 0.3, 28 * U)}px "Segoe UI", sans-serif`; c.fillText(o.t, bx + b.w * 0.15, by); }
+      else { c.font = `${Math.min(b.h * 0.42, 44 * U)}px "Segoe UI Emoji", sans-serif`; c.fillText(PET[o.t], bx - b.w * 0.22, by); c.fillStyle = '#4e342e'; c.font = `800 ${Math.min(b.h * 0.3, 28 * U)}px "Segoe UI", sans-serif`; c.fillText(o.t, bx + b.w * 0.15, by); }
       c.globalAlpha = 1; }
     for (const p of parts) { c.globalAlpha = clamp(p.life, 0, 1); c.fillStyle = p.col; c.beginPath(); c.arc(p.x, p.y, 4 * U, 0, TAU); c.fill(); } c.globalAlpha = 1;
     if (banner) drawBanner(c, `${banner.text} · ${ZONE(LV)}`, clamp(Math.min(banner.t * 3, (2 - banner.t) * 2), 0, 1));
