@@ -2,11 +2,11 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="build" content="700a531e2f8d">
+<meta name="build" content="a761f6820023">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#f3e5d0">
 <title>Chia Bánh Phân Số – Một Phần Mấy</title>
-<meta name="description" content="Game trí tuệ cho học sinh lớp 3: chia bánh thành các phần bằng nhau, nhận biết một phần hai, một phần ba, một phần tư… và so sánh miếng bánh to nhỏ. Chơi bằng bàn tay qua camera hoặc chuột/chạm.">
+<meta name="description" content="Game trí tuệ: chia bánh thành các phần bằng nhau, so sánh một phần mấy, tìm phần còn lại, nhận ra một nửa và chia cả khay bánh. Mỗi lần chơi một đề khác. Chơi bằng bàn tay qua camera hoặc chuột/chạm.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap&subset=vietnamese" rel="stylesheet">
 <style>
@@ -65,7 +65,7 @@
     #toast { top:calc(var(--hudh, 90px) + 4px); font-size:13px; max-width:90vw; padding:3px 10px; } }
   .nofs #btnFull { display:none; }
   .pz { display:flex; justify-content:center; gap:8px; margin:10px 0 0; } .pz .btn { margin:0; font-size:16px; padding:8px 14px; }
-  
+  .chs { display:grid; grid-template-columns:repeat(6,1fr); gap:5px; margin:8px 0 2px; } .chs button { font:inherit; font-size:20px; line-height:1.15; color:#fff; background:rgba(0,0,0,.24); border:2.5px solid transparent; border-radius:12px; padding:5px 1px; cursor:pointer; min-height:46px; } .chs small { display:block; font-size:12px; font-weight:700; line-height:1.15; } .chs .on { border-color:var(--a); background:rgba(255,255,255,.18); } .lv .hide { display:none; } @media (max-width:560px) { .chs { grid-template-columns:repeat(3,1fr); } .chs button { min-height:42px; padding:3px 1px; } }
   @media (prefers-reduced-motion:reduce) { #card { animation:none; } #btnHint.pulse { animation:none; } }
   @media (max-width:560px) { #card { padding:14px 12px; border-radius:20px; } .btn { padding:8px 14px 6px; font-size:17px; } .row.play .btn { font-size:15px; padding:12px 6px; } .lv { grid-template-columns:repeat(auto-fill, minmax(44px, 1fr)); } .lv div { font-size:16px; } .stat { font-size:13px; } .pill { font-size:13px; padding:4px 8px; } #cam { width:116px; height:87px; } .hbtn { min-width:36px; height:36px; font-size:15px; } }
 </style>
@@ -82,6 +82,7 @@
   /* ---- Giảm tải cho điện thoại, để trình duyệt không đóng trang giữa chừng ----
      1. giới hạn độ phân giải khi vẽ (mắt thường không thấy khác), 2. không vẽ quá 60 hình/giây, mở bảng lâu thì 30,
      3. trang bị đóng đột ngột: ghi lại, lần sau tự chạy nhẹ hơn và mở lại đúng màn đang chơi. */
+  let been = false; try { been = localStorage.getItem('apf_run_' + SLUG) !== null; } catch (e) { } // đã từng mở game này trên máy
   if (!isHome) {
     const RUN = 'apf_run_' + SLUG, old = LS.get(RUN, null), small = Math.min(screen.width, screen.height) < 1100 && matchMedia('(pointer: coarse)').matches;
     LS.set(RUN, null);
@@ -271,17 +272,21 @@
   const myBuild = () => { const m = document.querySelector('meta[name="build"]'); return m ? m.content : ''; };
   let lastChk = 0, shown = false;
   async function check() {
-    const mine = myBuild(); if (!mine || shown || !/github\.io$/.test(location.hostname) && !window.APF_TEST) return; if (Date.now() - lastChk < 4 * 60e3) return; lastChk = Date.now();
+    const mine = myBuild(); if (!mine || shown || !/github\.io$/.test(location.hostname) && !window.APF_TEST) return; if (Date.now() - lastChk < 45e3) return; lastChk = Date.now();
     try { const r = await fetch(location.pathname, { cache: 'no-store', headers: { Range: 'bytes=0-2047' } }); const tx = await r.text(); const m = tx.match(/<meta name="build" content="([^"]+)"/);
       if (m && m[1] !== mine) showUpd(); } catch (e) { }
   }
-  function showUpd() { if (shown) return; shown = true; const b = document.createElement('button'); b.id = 'apfUpd'; if (isHome) b.className = 'home';
+  function showUpd() { if (shown) return; shown = true; const o = document.getElementById('apfUpd'); if (o) o.remove(); const b = document.createElement('button'); b.id = 'apfUpd'; if (isHome) b.className = 'home';
     b.innerHTML = `${BONG('happy')}<span>✨ Có bản mới – chạm để cập nhật</span>`; document.body.appendChild(b); requestAnimationFrame(() => requestAnimationFrame(() => b.classList.add('show')));
     b.onclick = async () => { b.querySelector('span').textContent = '⏳ Đang cập nhật…';
       try { if (window.caches) for (const k of await caches.keys()) { const c = await caches.open(k); await c.delete(location.pathname); } await fetch(location.pathname, { cache: 'reload' }); } catch (e) { }
       location.reload(); }; }
   window.apfShowUpdate = showUpd;
-  addEventListener('load', () => setTimeout(check, 2500));
+  /* trang đã tự lấy bản mới lúc mở: báo cho biết, rồi tự ẩn */
+  function saidUpd() { const mine = myBuild(); if (!mine || isHome) return; const k = 'apf_build_' + SLUG, old = LS.get(k, null); LS.set(k, mine); if (shown || (old ? old === mine : !been)) return;
+    const b = document.createElement('button'); b.id = 'apfUpd'; b.innerHTML = `${BONG('happy')}<span>✨ Đã cập nhật bản mới</span>`; document.body.appendChild(b); const bye = () => { b.classList.remove('show'); setTimeout(() => b.remove(), 500); }; b.onclick = bye; setTimeout(() => b.classList.add('show'), 60); setTimeout(bye, 6000); }
+  addEventListener('load', () => { setTimeout(saidUpd, 1500); setTimeout(check, 2500); });
+  setInterval(() => { if (!document.hidden) check(); }, 60e3); // trang mở sẵn lâu vẫn biết có bản mới
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
 
   /* ---- Thanh nút trong game: luôn gọn trên một dòng ----
@@ -818,29 +823,45 @@ function boot() { if (!document.fullscreenEnabled) document.body.classList.add('
 'use strict';
 /* =====================================================================
    CHIA BÁNH PHÂN SỐ – một phần hai, một phần ba… (chương trình lớp 3).
-   Không cần phép nhân chia: nhìn, đếm phần bằng nhau và so sánh.
+   6 chặng: một phần mấy → so sánh → phần còn lại → một nửa → chia số bánh → thử thách.
+   Mỗi lần chơi một đề khác.
    ===================================================================== */
-const READ = ['', 'một', 'hai', 'ba', 'tư', 'năm', 'sáu', 'bảy', 'tám', 'chín'];
+const READ = ['', 'một', 'hai', 'ba', 'tư', 'năm', 'sáu', 'bảy', 'tám', 'chín', 'mười'];
 const readFrac = (k, n) => `${k === 1 ? 'một' : READ[k] === 'tư' ? 'bốn' : READ[k]} phần ${READ[n]}`;
 const SHAPES = ['round', 'square', 'bar'];
 const SHN = { round: 'bánh gato', square: 'bánh chưng', bar: 'thanh sô-cô-la' };
 const PEOPLE = ['👦', '👧', '👩', '👨', '👵', '👴', '🧒', '👶', '🧑'];
 const PET = { 'Thỏ': '🐰', 'Gấu': '🐻', 'Mèo': '🐱', 'Hổ': '🐯', 'Khỉ': '🐵', 'Cáo': '🦊', 'Ếch': '🐸', 'Lợn': '🐷' }, NAMES = Object.keys(PET);
-const LEVELS = Array.from({ length: 24 }, (_, i) => ({ seed: 7301 + i * 811, i }));
-const ZONE = i => i < 4 ? 'Một phần hai, ba, tư' : i < 8 ? 'Đến một phần sáu' : i < 12 ? 'Chia đều cho cả nhà' : i < 16 ? 'Miếng nào to hơn' : i < 20 ? 'Nhiều phần tô màu' : 'Thử thách';
+// các dạng câu hỏi của từng màn và số phần nhiều nhất
+const PLAN = [['which share', 6], ['which share label', 9], ['which left', 6], ['which cmp', 9], ['cmp', 6], ['cmp', 9], ['cmp which', 9], ['cmp left', 9], ['left many', 6], ['left many', 8], ['left left2', 8], ['left2 many', 9], ['half', 6], ['half left', 8], ['half cmp', 10], ['half left2', 10], ['of', 2], ['of', 5], ['of whole', 5], ['whole of', 9], ['cmpof', 5], ['cmpof whole', 6], ['cmpof left2 half', 9], ['whole cmpof left2 of cmp', 9]];
+const LEVELS = PLAN.map(([k, mx], i) => ({ i, kinds: k.split(' '), mx }));
+const CHAPS = [['🍰', 'Một phần mấy'], ['⚖️', 'Ai nhiều hơn'], ['🍽️', 'Phần còn lại'], ['🌗', 'Một nửa'], ['🧁', 'Chia số bánh'], ['🏆', 'Thử thách']], ZONE = i => CHAPS[Math.floor(i / 4)][1];
+let chap = 0, recent = [];
 const PER = 5;
 let LV = 0, lv = null, Rn = null, Q = null, qi = 0, miss = 0, won = false, wait = 0, startT = 0, banner = null, parts = [], land = true, BTN = [], VIS = { x: 0, y: 0, w: 10, h: 10 }, PR = { y: 0, h: 10 };
 const prog = loadLS('cbps_prog', { stars: {}, best: {} });
 const unlocked = i => kitUnlocked(prog.stars, i);
 const ri = (a, b) => a + Math.floor(Rn() * (b - a + 1)), pick = a => a[Math.floor(Rn() * a.length)];
-const shuffle = a => a.sort(() => Rn() - 0.5);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Rn() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const equal = n => Array(n).fill(1 / n);
 function unequal(n) { const w = Array.from({ length: n }, (_, i) => 1 + (i % 2 ? 0.9 : 0) + (i === 0 ? 0.8 : 0)); const s = w.reduce((a, b) => a + b, 0); return w.map(v => v / s); }
 
-function genQ(L) {
-  const maxN = L < 4 ? 4 : L < 8 ? 6 : L < 12 ? 8 : 9, n = ri(2, maxN), sh = pick(SHAPES);
-  let types = L < 4 ? ['label', 'which'] : L < 8 ? ['label', 'which', 'share'] : L < 12 ? ['share', 'which', 'label', 'cmp'] : L < 16 ? ['cmp', 'cmp', 'which', 'share'] : L < 20 ? ['many', 'many', 'label', 'cmp'] : ['many', 'cmp', 'which', 'share', 'label'];
-  const type = pick(types);
+const numOpts = (v, traps, n) => { const s = new Set([v]); for (const t of shuffle(traps.filter(t => t > 0)).concat(shuffle([v + 1, v - 1, v + 2, v + 3]))) if (s.size < (n || 4) && t > 0) s.add(t); return shuffle([...s].map(t => ({ kind: 'num', v: t, ok: t === v }))); };
+const fracOpts = (k, n, cand) => { const ops = [[k, n]]; for (const [a, b] of cand) if (ops.length < 3 && a > 0 && b > 1 && a < b && !ops.some(o => o[0] === a && o[1] === b)) ops.push([a, b]); return shuffle(ops.map(([a, b]) => ({ kind: 'frac', k: a, n: b, ok: a === k && b === n }))); };
+function genQ(L) { let q, sig; for (let a = 0; a < 30; a++) { q = makeQ(L, LEVELS[L].kinds[qi % LEVELS[L].kinds.length]); sig = q.type + q.prompt + (q.cake ? q.cake.w.length + '/' + q.cake.s.filter(Boolean).length : ''); if (!recent.includes(sig)) break; } recent = [sig, ...recent].slice(0, 12); return q; }
+function makeQ(L, type) {
+  const maxN = LEVELS[L].mx, n = ri(L < 2 ? 3 : 2, maxN), sh = pick(SHAPES);
+  if (type === 'left') { const m = ri(4, Math.max(5, maxN)), k = ri(1, m - 1), a = pick(NAMES), s = shuffle(Array.from({ length: m }, (_, i) => i < k));
+    return { type, prompt: `${a} đã ăn phần tô màu. Còn lại bao nhiêu phần của cái bánh?`, cake: { sh, w: equal(m), s }, ans: [m - k, m], opts: fracOpts(m - k, m, [[k, m], ...shuffle([[m - k, m + 1], [m - k + 1, m], [m - k - 1, m], [k, m - 1]])]), hint: 'Câu hỏi về phần CHƯA tô màu. Số ở dưới là tất cả các phần của bánh, kể cả phần đã ăn.' }; }
+  if (type === 'left2') { const m = ri(5, Math.max(6, maxN)), x = ri(1, m - 3), y = ri(1, m - x - 1), [a, b] = shuffle(NAMES.slice()).slice(0, 2), r = m - x - y;
+    return { type, prompt: `${SHN[sh][0].toUpperCase() + SHN[sh].slice(1)} cắt thành ${m} phần bằng nhau. ${a} ăn ${x} phần, ${b} ăn ${y} phần. Còn lại bao nhiêu phần của cái bánh?`, cake: { sh, w: equal(m), s: Array(m).fill(false) }, fin: Array.from({ length: m }, (_, i) => i < x + y), ans: [r, m], opts: fracOpts(r, m, [[x + y, m], ...shuffle([[m - x, m], [m - y, m], [r + 1, m], [r, m - 1]])]), hint: 'Cả hai đã ăn mấy phần? Lấy tất cả số phần bớt đi số đó.' }; }
+  if (type === 'half') { const mk = (m, k) => ({ kind: 'cake', cake: { sh, w: equal(m), s: shuffle(Array.from({ length: m }, (_, i) => i < k)) } }), ev = shuffle([4, 6, 8, 10].filter(v => v <= maxN)), m = ev[0], m2 = pick([4, 5, 6, 7, 8, 9, 10].filter(v => v <= maxN && v !== m)), m3 = pick([4, 5, 6, 7, 8, 9, 10].filter(v => v <= maxN && v !== m && v !== m2));
+    const off = v => v % 2 ? (v + pick([-1, 1])) / 2 : v / 2 + pick([-1, 1]); return { type, prompt: 'Bánh nào đã tô màu đúng một nửa?', big: [1, 2], opts: shuffle([{ ...mk(m, m / 2), ok: true }, mk(m2, off(m2)), mk(m3, off(m3))]), hint: 'Một nửa nghĩa là số phần tô màu bằng số phần chưa tô. Đếm cả hai rồi so sánh.' }; }
+  if (type === 'of') { const k = L === 16 ? pick([2, 5]) : L < 19 ? ri(2, 5) : ri(3, 9), v = ri(Math.max(3, Math.ceil(10 / k)), k > 5 ? 5 : L === 16 ? 9 : 8), N = k * v;
+    return { type, N, k, v, prompt: `Có ${N} cái bánh. Lấy ${readFrac(1, k)} số bánh thì được mấy cái?`, opts: numOpts(v, [k, N - k, v + 1, v - 1]), hint: `Chia đều ${N} cái bánh vào ${k} đĩa, rồi lấy bánh ở 1 đĩa.` }; }
+  if (type === 'whole') { const k = L < 20 ? ri(2, 5) : ri(3, 6), v = ri(2, 7), N = k * v; return { type, N, k, v, prompt: `${readFrac(1, k)[0].toUpperCase() + readFrac(1, k).slice(1)} số bánh trong hộp là ${v} cái. Cả hộp có mấy cái bánh?`, opts: numOpts(N, [v + k, N - v, N + v, N + k]), hint: `Cả hộp gồm ${k} phần bằng nhau, mỗi phần ${v} cái.` }; }
+  if (type === 'cmpof') { const g = () => { const k = ri(2, maxN), v = ri(Math.max(2, Math.ceil(8 / k)), 7); return { k, v, N: k * v }; }; let a = g(), b = g(); for (let t = 0; t < 60 && (a.k === b.k || a.N === b.N || (Rn() < 0.75 && (a.N > b.N) === (a.v > b.v))); t++) { a = g(); b = g(); } const [p1, p2] = shuffle(NAMES.slice()).slice(0, 2);
+    return { type, two: [[p1, a], [p2, b]], prompt: `${p1} lấy ${readFrac(1, a.k)} của ${a.N} cái bánh. ${p2} lấy ${readFrac(1, b.k)} của ${b.N} cái bánh. Ai được nhiều bánh hơn?`, opts: [{ kind: 'name', t: p1, ok: a.v > b.v }, { kind: 'name', t: 'Bằng nhau', ok: a.v === b.v }, { kind: 'name', t: p2, ok: b.v > a.v }], hint: 'Đừng chỉ nhìn số bánh ban đầu. Tính xem mỗi bên lấy được mấy cái rồi so sánh.' }; }
   if (type === 'label' || type === 'many') { const k = type === 'many' ? ri(2, Math.max(2, n - 1)) : 1, nn = type === 'many' ? Math.max(n, 3) : n, kk = Math.min(k, nn - 1);
     const sh2 = Array.from({ length: nn }, (_, i) => i < kk); const ops = [[kk, nn]]; const cand = [[kk, nn + 1], [kk, nn - 1], [nn - kk, nn], [kk, nn + 2], [kk + 1, nn], [Math.max(1, kk - 1), nn]].filter(([a, b]) => !(a === kk && b === nn) && a > 0 && b > 1 && b <= 9 && a < b);
     for (const c of shuffle(cand)) if (ops.length < 3 && !ops.some(o => o[0] === c[0] && o[1] === c[1])) ops.push(c);
@@ -851,16 +872,16 @@ function genQ(L) {
   if (type === 'share') { const ppl = shuffle(PEOPLE.slice()).slice(0, n); const ops = [[1, n]]; for (const c of shuffle([[1, n + 1], [1, n - 1], [1, n + 2], [2, n]].filter(([a, b]) => b >= 2 && b <= 9 && a < b))) if (ops.length < 3 && !ops.some(o => o[1] === c[1] && o[0] === c[0]) && !(c[0] === 1 && c[1] === n)) ops.push(c);
     return { type, prompt: `Chia đều ${SHN[sh]} cho ${n} người. Mỗi người được mấy phần của bánh?`, cake: { sh, w: equal(n), s: Array(n).fill(false), cut: true }, ppl, opts: shuffle(ops.map(([a, b]) => ({ kind: 'frac', k: a, n: b, ok: a === 1 && b === n }))), hint: `Có ${n} người nên cắt bánh thành ${n} phần bằng nhau. Mỗi người 1 phần, tức là ${readFrac(1, n)}.` }; }
   // so sánh
-  let a = ri(2, maxN), b = ri(2, maxN); while (b === a) b = ri(2, maxN); const [p1, p2] = shuffle(NAMES.slice()).slice(0, 2);
-  return { type: 'cmp', prompt: `Hai cái ${SHN[sh]} to bằng nhau. ${p1} ăn ${readFrac(1, a)}, ${p2} ăn ${readFrac(1, b)}. Bạn nào ăn nhiều bánh hơn?`, pair: [[p1, a], [p2, b]], sh, opts: [{ kind: 'name', t: p1, f: [1, a], ok: a < b }, { kind: 'name', t: p2, f: [1, b], ok: b < a }], hint: `Bánh chia càng NHIỀU phần thì mỗi phần càng NHỎ. ${readFrac(1, Math.min(a, b))} to hơn ${readFrac(1, Math.max(a, b))}.` };
+  const ds = shuffle(Array.from({ length: maxN - 1 }, (_, i) => i + 2)).slice(0, 3), ps = shuffle(NAMES.slice()).slice(0, 3), most = Rn() < 0.5, win = most ? Math.min(...ds) : Math.max(...ds);
+  return { type: 'cmp', prompt: `Ba cái ${SHN[sh]} to bằng nhau. ${ps.map((p, i) => `${p} ăn ${readFrac(1, ds[i])}`).join(', ')}. Ai ăn ${most ? 'nhiều' : 'ít'} bánh nhất?`, pair: ps.map((p, i) => [p, ds[i]]), sh, opts: ps.map((p, i) => ({ kind: 'name', t: p, f: [1, ds[i]], ok: ds[i] === win })), hint: 'Bánh chia càng NHIỀU phần thì mỗi phần càng NHỎ. Xem bánh của ai bị chia nhiều phần nhất, của ai ít phần nhất.' };
 }
-function loadLevel(i) { LV = i; lv = LEVELS[i]; Rn = mulberry(lv.seed); qi = 0; miss = 0; won = false; parts = []; startT = performance.now(); banner = { text: `Màn ${i + 1}`, t: 0 }; nextQ(true);
-  if (i === 0) toast('🍰 Đọc câu hỏi ở trên, nhìn cái bánh rồi chạm vào đáp án đúng!', 5000); if (i === 12) toast('🤔 Mẹo: bánh chia càng nhiều phần thì mỗi miếng càng nhỏ!', 5500); }
+function loadLevel(i) { LV = i; lv = LEVELS[i]; Rn = mulberry(Math.floor(Math.random() * 2 ** 31)); qi = 0; miss = 0; won = false; parts = []; startT = performance.now(); banner = { text: `Màn ${i + 1}`, t: 0 }; nextQ(true);
+  if (i === 0) toast('🍰 Đọc câu hỏi ở trên, nhìn cái bánh rồi chạm vào đáp án đúng!', 5000); const T = { 4: '⚖️ Các bánh to bằng nhau, chỉ khác số phần được cắt ra!', 8: '🍽️ Đọc kỹ: hỏi phần đã ăn hay phần còn lại?', 16: '🧁 Lần này chia cả một khay bánh, không phải một cái!' }; if (T[i]) toast(T[i], 4500); }
 function nextQ(first) { if (!first) qi++; if (qi >= PER) { won = true; return setTimeout(winCard, 700); } Q = genQ(LV); Q.reveal = 0; layout(); updHud(); }
 function choose(o) {
   if (wait || won || !o || o.bad) return;
-  if (o.ok) { sfx.right(); if (window.FX) FX.progress(qi + 1); Q.done = 1; Q.reveal = 0.001; const cx = W / 2, cy = VIS.y + VIS.h / 2; for (let k = 0; k < 22; k++) parts.push({ x: cx, y: cy, vx: rand(-220, 220) * U, vy: rand(-320, -60) * U, life: rand(0.6, 1.2), col: ['#ff7043', '#ffd54f', '#f48fb1', '#81c784'][k % 4] }); wait = Q.type === 'cmp' ? 2.2 : 1.3; }
-  else { miss++; o.bad = 1; sfx.wrong(); toast('🤔 ' + (o.kind === 'frac' ? `Bạn chọn ${readFrac(o.k, o.n)}. ` : o.kind === 'name' ? `${o.t} ăn ${readFrac(o.f[0], o.f[1])}: bánh chia càng nhiều phần thì mỗi phần càng nhỏ. ` : '') + Q.hint, 5200); }
+  if (o.ok) { sfx.right(); if (window.FX) FX.progress(qi + 1); Q.done = 1; Q.reveal = 0.001; const cx = W / 2, cy = VIS.y + VIS.h / 2; for (let k = 0; k < 22; k++) parts.push({ x: cx, y: cy, vx: rand(-220, 220) * U, vy: rand(-320, -60) * U, life: rand(0.6, 1.2), col: ['#ff7043', '#ffd54f', '#f48fb1', '#81c784'][k % 4] }); wait = ['cmp', 'of', 'whole', 'cmpof', 'left2'].includes(Q.type) ? 2.4 : 1.3; }
+  else { miss++; o.bad = 1; sfx.wrong(); toast('🤔 ' + (o.kind === 'frac' ? `Bạn chọn ${readFrac(o.k, o.n)}. ` : o.kind === 'num' ? `Bạn chọn ${o.v}. ` : o.kind === 'name' && o.f ? `${o.t} ăn ${readFrac(o.f[0], o.f[1])}: bánh chia càng nhiều phần thì mỗi phần càng nhỏ. ` : '') + Q.hint, 5200); }
   updHud();
 }
 function winCard() {
@@ -895,13 +916,26 @@ function drawCake(c, cx, cy, size, ck, sep) {
       if (ck.s[i]) { c.fillStyle = 'rgba(255,255,255,0.55)'; for (let k = 0; k < 3; k++) { const aa = a + da * (k + 1) / 4, rr = r * 0.62; c.beginPath(); c.arc(cx + ox + Math.cos(aa) * rr, cy + oy + Math.sin(aa) * rr, size * 0.025, 0, TAU); c.fill(); } } a += da; }
     c.strokeStyle = st.edge; c.lineWidth = Math.max(3, size * 0.03); c.beginPath(); c.arc(cx, cy, r, 0, TAU); if (!sep) c.stroke(); }
   else { const W2 = ck.sh === 'bar' ? size * 1.25 : size, H2 = ck.sh === 'bar' ? size * 0.62 : size, x0 = cx - W2 / 2, y0 = cy - H2 / 2; c.fillRect(x0 + 5, y0 + 7, W2, H2); let x = x0;
-    for (let i = 0; i < n; i++) { const ww = w[i] * W2, ox = (i - (n - 1) / 2) * sep * 0.5; c.fillStyle = ck.s[i] ? st.fill : st.base; c.fillRect(x + ox, y0, ww, H2); if (ck.sh === 'square' && !ck.s[i]) { c.strokeStyle = 'rgba(30,60,10,0.4)'; c.lineWidth = 1; for (let k = 1; k < 4; k++) { c.beginPath(); c.moveTo(x + ox, y0 + H2 * k / 4); c.lineTo(x + ox + ww, y0 + H2 * k / 4); c.stroke(); } }
+    for (let i = 0; i < n; i++) { const ww = w[i] * W2, ox = (i - (n - 1) / 2) * sep * 0.5; c.fillStyle = ck.s[i] ? st.fill : st.base; c.fillRect(x + ox, y0, ww, H2); if (ck.sh === 'square' && !ck.s[i]) { c.strokeStyle = 'rgba(30,60,10,0.35)'; c.lineWidth = 1.5; const g = size * 0.035; for (let k = 0; k < 5; k++) { const lx = x + ox + ww * (k % 2 ? 0.68 : 0.32), ly = y0 + H2 * (k + 0.6) / 5.2; c.beginPath(); c.moveTo(lx - g, ly + g); c.lineTo(lx + g, ly - g); c.stroke(); } } // vân lá ngắn, không để lẫn với vết cắt
       if (ck.sh === 'bar') { c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(x + ox + 3, y0 + 3, ww - 6, H2 * 0.18); }
-      c.strokeStyle = st.edge; c.lineWidth = Math.max(2, size * 0.02); c.strokeRect(x + ox, y0, ww, H2); x += ww; }
-    if (ck.sh === 'square' && !sep) { c.strokeStyle = '#c62828'; c.lineWidth = Math.max(2, size * 0.02); c.beginPath(); c.moveTo(cx, y0); c.lineTo(cx, y0 + H2); c.moveTo(x0, cy); c.lineTo(x0 + W2, cy); c.globalAlpha = 0.35; c.stroke(); c.globalAlpha = 1; } }
+      c.strokeStyle = st.edge; c.lineWidth = Math.max(2, size * 0.02); c.strokeRect(x + ox, y0, ww, H2); x += ww; } }
   c.restore();
 }
 function drawFrac(c, x, y, s, k, n, col) { c.fillStyle = col || '#4e342e'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 ${s}px "Segoe UI", sans-serif`; c.fillText(k, x, y - s * 0.6); c.fillRect(x - s * 0.5, y - s * 0.06, s, Math.max(3, s * 0.1)); c.fillText(n, x, y + s * 0.62); }
+// khay bánh: chưa trả lời thì xếp thành hàng, trả lời đúng thì tách ra từng đĩa bằng nhau
+function plates(c, x, y, w, h, k, v, show, lit) { // k đĩa, mỗi đĩa v cái; show(i): đĩa i có hiện bánh không
+  const col = k <= 3 ? k : w > h * 1.6 ? Math.min(k, 5) : Math.ceil(Math.sqrt(k)), row = Math.ceil(k / col), pw = w / col, ph = h / row, ic = v <= 4 ? 2 : 3, ir = Math.ceil(v / ic), s = Math.min(pw * 0.8 / ic, ph * 0.76 / ir, 46 * U);
+  for (let i = 0; i < k; i++) { const px = x + (i % col + 0.5) * pw, py = y + (Math.floor(i / col) + 0.5) * ph; c.fillStyle = lit && i === 0 ? '#fff59d' : 'rgba(255,255,255,0.8)'; c.strokeStyle = lit && i === 0 ? '#e65100' : '#d7a86e'; c.lineWidth = 2.5; roundRect(c, px - pw * 0.46, py - ph * 0.45, pw * 0.92, ph * 0.9, 14); c.fill(); c.stroke();
+    if (show(i)) for (let q = 0; q < v; q++) bun(c, px + (q % ic - (ic - 1) / 2) * s, py + (Math.floor(q / ic) - (ir - 1) / 2) * s, s * 0.4); else { c.fillStyle = '#8d6e63'; c.font = `900 ${Math.min(pw, ph) * 0.4}px "Segoe UI", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', px, py); } }
+}
+function bun(c, x, y, r) { c.fillStyle = '#8d5a2b'; c.beginPath(); c.moveTo(x - r * 0.8, y); c.lineTo(x + r * 0.8, y); c.lineTo(x + r * 0.55, y + r); c.lineTo(x - r * 0.55, y + r); c.closePath(); c.fill(); c.fillStyle = '#f48fb1'; c.beginPath(); c.arc(x, y, r * 0.9, Math.PI, 0); c.closePath(); c.fill(); c.fillStyle = '#c62828'; c.beginPath(); c.arc(x, y - r * 0.9, r * 0.22, 0, TAU); c.fill(); }
+function rowsOf(c, x, y, w, h, N) { const col = w > h ? Math.min(N, 10) : Math.min(N, 6), row = Math.ceil(N / col), s = Math.min(w * 0.94 / col, h * 0.94 / row, 60 * U); for (let q = 0; q < N; q++) bun(c, x + w / 2 + (q % col - (col - 1) / 2) * s, y + h / 2 + (Math.floor(q / col) - (row - 1) / 2) * s, s * 0.4); }
+function drawTrays(c, V) {
+  const w = Math.min(V.w, 900 * U), x = V.x + (V.w - w) / 2;
+  if (Q.type === 'whole') return plates(c, x, V.y, w, V.h, Q.k, Q.v, i => i === 0 || Q.reveal, !Q.reveal);
+  if (Q.type === 'of') return Q.reveal ? plates(c, x, V.y, w, V.h, Q.k, Q.v, () => 1, 1) : rowsOf(c, x, V.y, w, V.h, Q.N);
+  Q.two.forEach(([nm, o], i) => { const hw = w / 2 - 10 * U, hx = x + i * (w / 2 + 10 * U), fs = clamp(V.h * 0.1, 13, 24 * U); c.fillStyle = 'rgba(255,255,255,0.45)'; roundRect(c, hx, V.y, hw, V.h, 16); c.fill(); c.fillStyle = '#4e342e'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 ${fs}px "Segoe UI", sans-serif`; c.fillText(`${PET[nm]} ${nm}${Q.reveal ? `: ${o.v} cái` : ''}`, hx + hw / 2, V.y + fs * 0.9); const y = V.y + fs * 1.8, h = V.h - fs * 2.2; if (Q.reveal) plates(c, hx + 4, y, hw - 8, h, o.k, o.v, () => 1, 1); else rowsOf(c, hx, y, hw, h, o.N); });
+}
 function wrapText(c, txt, x, y, maxW, lh) { const words = txt.split(' '); let line = '', lines = []; for (const w of words) { const t = line ? line + ' ' + w : w; if (c.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; } lines.push(line); const y0 = y - (lines.length - 1) * lh / 2; lines.forEach((l, i) => c.fillText(l, x, y0 + i * lh)); }
 const sfx = {
   right() { if (!ok()) return; const t = AC.currentTime; osc('sine', 1047, t, 0.2, 0.1, { rev: 0.3 }); osc('sine', 1568, t + 0.1, 0.35, 0.08, { rev: 0.3 }); nz(t, 0.15, 0.06, { type: 'bandpass', f0: 2500, q: 1 }); },
@@ -909,15 +943,18 @@ const sfx = {
   cut() { if (!ok()) return; const t = AC.currentTime; nz(t, 0.18, 0.08, { type: 'highpass', f0: 2500 }); modal(t + 0.05, 1900, 0.04, MAT.metal, 0.2); }
 };
 const GAME = {
+  chOf: i => Math.floor(i / 4),
   id: 'cbps', title: '🍰 CHIA BÁNH PHÂN SỐ', hands: 1, tempo: 92, player: 'Thợ làm bánh nhí', boardTitle: 'Tổng điểm chia bánh', fmt: s => s + ' điểm', amb: 'kitchen',
   camHint: '☝️ Chỉ ngón trỏ vào đáp án · 🤏 chụm tay để chọn',
   tutorial: () => { const b = BTN.find(b => b.o.ok); if (!b) return []; return [{ from: () => [W / 2, PR.y + PR.h / 2], kind: 'tap', text: '📖 Đọc câu hỏi trước nhé' }, { from: () => [b.x + b.w / 2, b.y + b.h / 2], kind: 'tap', text: '👆 Chạm vào đáp án đúng!' }]; },
   hint() { return [{ from: () => [VIS.x + VIS.w / 2, VIS.y + VIS.h / 2], kind: 'tap', text: '💡 ' + Q.hint }]; },
-  menu() { let c0 = 0; while (c0 < LEVELS.length - 1 && prog.stars[c0]) c0++; GAME.sel = c0;
-    showCard(`<h1>🍰 CHIA BÁNH PHÂN SỐ</h1><p class="sub">Cắt bánh thành các phần bằng nhau để học một phần hai, một phần ba, một phần tư…</p>
-      <div class="lv">${LEVELS.map((L, i) => `<div class="${unlocked(i) ? '' : 'lock'} ${i === c0 ? 'cur' : ''}" data-act="lv" data-i="${i}" title="${ZONE(i)}">${unlocked(i) ? i + 1 : '🔒'}<small>${'★'.repeat(prog.stars[i] || 0) || '&nbsp;'}</small></div>`).join('')}</div>${menuButtons()}
+  menu() { let c0 = 0; while (c0 < LEVELS.length - 1 && prog.stars[c0]) c0++; GAME.sel = c0; chap = GAME.chOf(c0);
+    showCard(`<h1>🍰 CHIA BÁNH PHÂN SỐ</h1><p class="sub">Chia bánh, so sánh, tìm phần còn lại rồi chia cả khay bánh. Chọn chặng nào trước cũng được.</p>
+      <div class="chs">${CHAPS.map((q, k) => `<button data-act="chap" data-i="${k}" class="${k === chap ? 'on' : ''}" title="${q[1]}">${q[0]}<small>${q[1]}</small></button>`).join('')}</div>
+      <div class="lv">${LEVELS.map((L, i) => `<div class="${unlocked(i) ? '' : 'lock'} ${i === c0 ? 'cur' : ''} ${GAME.chOf(i) === chap ? '' : 'hide'}" data-act="lv" data-i="${i}" title="${ZONE(i)}">${unlocked(i) ? i + 1 : '🔒'}<small>${'★'.repeat(prog.stars[i] || 0) || '&nbsp;'}</small></div>`).join('')}</div>${menuButtons()}
       <ul class="how"><li><b>1/4</b> đọc là <b>một phần tư</b>: bánh chia thành 4 phần <b>bằng nhau</b>, lấy 1 phần.</li><li>Số ở dưới: bánh chia mấy phần. Số ở trên: lấy mấy phần.</li><li>Mỗi màn 5 câu. Không nhầm lần nào được ⭐⭐⭐.</li></ul>`); },
-  action(act, el) { if (act === 'lv') { const i = +el.dataset.i; if (!unlocked(i)) return; GAME.sel = i; card.querySelectorAll('.lv div').forEach(d => d.classList.toggle('cur', +d.dataset.i === i)); return; }
+  action(act, el) { if (act === 'chap') { chap = +el.dataset.i; card.querySelectorAll('.chs button').forEach((b, k) => b.classList.toggle('on', k === chap)); card.querySelectorAll('.lv div').forEach(d => d.classList.toggle('hide', GAME.chOf(+d.dataset.i) !== chap)); return; }
+    if (act === 'lv') { const i = +el.dataset.i; if (!unlocked(i)) return; GAME.sel = i; card.querySelectorAll('.lv div').forEach(d => d.classList.toggle('cur', +d.dataset.i === i)); return; }
     if (act === 'next') { app = 'play'; hideCard(); return loadLevel(LV + 1); } if (act === 'replay') { app = 'play'; hideCard(); return loadLevel(LV); } },
   pauseExtra() { return '<button class="btn ghost" data-act="replay">↺ Chơi lại</button>'; },
   start() { loadLevel(GAME.sel || 0); }, resize() { layout(); }, down, move() { }, up() { },
@@ -932,20 +969,23 @@ const GAME = {
     c.globalAlpha = 0.1; c.fillStyle = '#c62828'; const sq = 36 * U; for (let y = PR.y + PR.h; y < H; y += sq) for (let x = ((y / sq) % 2) * sq; x < W; x += sq * 2) c.fillRect(x, y, sq, sq); c.globalAlpha = 1;
     // câu hỏi
     c.fillStyle = '#fffdf7'; roundRect(c, 12 * U, PR.y, W - 24 * U, PR.h, 16); c.fill(); c.strokeStyle = '#d7a86e'; c.lineWidth = 3; c.stroke(); c.fillStyle = '#4e342e'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    const fs = clamp(Math.min(W * 0.045, PR.h * 0.3), 15, 30 * U); c.font = `800 ${fs}px "Segoe UI", sans-serif`; wrapText(c, Q.prompt, W / 2, PR.y + PR.h / 2, W - 60 * U, fs * 1.25);
+    let fs = clamp(Math.min(W * 0.045, PR.h * 0.3), 15, 30 * U); for (; fs > 11; fs--) { c.font = `800 ${fs}px "Segoe UI", sans-serif`; if (Math.ceil(c.measureText(Q.prompt).width / (W - 60 * U) * 1.08) * fs * 1.25 <= PR.h - 8) break; } wrapText(c, Q.prompt, W / 2, PR.y + PR.h / 2, W - 60 * U, fs * 1.25);
     // khu hình
     const V = VIS, cx = V.x + V.w / 2, cy = V.y + V.h / 2, sz = Math.min(V.h * 0.82, V.w * 0.5);
-    if (Q.type === 'label' || Q.type === 'many') { c.fillStyle = 'rgba(255,255,255,0.6)'; c.beginPath(); c.ellipse(cx, cy + sz * 0.05, sz * 0.62, sz * 0.58, 0, 0, TAU); c.fill(); drawCake(c, cx, cy, sz * (Q.cake.sh === 'bar' ? 0.75 : 0.95), Q.cake, Q.reveal ? Q.reveal * 10 * U : 0); if (Q.reveal) drawFrac(c, cx + sz * 0.75, cy, sz * 0.18, Q.cake.s.filter(Boolean).length, Q.cake.w.length, '#c62828'); }
-    else if (Q.type === 'which') { drawFrac(c, cx, cy, Math.min(V.h * 0.28, 90 * U), Q.big[0], Q.big[1], '#c62828'); c.font = `700 ${Math.min(V.h * 0.1, 24 * U)}px "Segoe UI", sans-serif`; c.fillStyle = '#6d4c41'; c.fillText(readFrac(Q.big[0], Q.big[1]), cx, cy + Math.min(V.h * 0.28, 90 * U) * 1.5); }
+    if (Q.type === 'of' || Q.type === 'whole' || Q.type === 'cmpof') drawTrays(c, V);
+    else if (Q.ans || Q.type === 'label' || Q.type === 'many') { if (Q.fin && Q.reveal) Q.cake.s = Q.fin; c.fillStyle = 'rgba(255,255,255,0.6)'; c.beginPath(); c.ellipse(cx, cy + sz * 0.05, sz * 0.62, sz * 0.58, 0, 0, TAU); c.fill(); drawCake(c, cx, cy, sz * (Q.cake.sh === 'bar' ? 0.75 : 0.95), Q.cake, Q.reveal ? Q.reveal * 10 * U : 0); if (Q.reveal) drawFrac(c, cx + sz * 0.75, cy, sz * 0.18, Q.ans ? Q.ans[0] : Q.cake.s.filter(Boolean).length, Q.cake.w.length, '#c62828'); }
+    else if (Q.type === 'which' || Q.type === 'half') { drawFrac(c, cx, cy, Math.min(V.h * 0.28, 90 * U), Q.big[0], Q.big[1], '#c62828'); c.font = `700 ${Math.min(V.h * 0.1, 24 * U)}px "Segoe UI", sans-serif`; c.fillStyle = '#6d4c41'; c.fillText(readFrac(Q.big[0], Q.big[1]), cx, cy + Math.min(V.h * 0.28, 90 * U) * 1.5); }
     else if (Q.type === 'share') { const n = Q.ppl.length, ps = Math.min(V.w / (n + 1), V.h * 0.26, 64 * U), cs = Math.min(V.h * 0.58, V.w * 0.45); drawCake(c, cx, V.y + cs * 0.55 + 4, cs * (Q.cake.sh === 'bar' ? 0.75 : 1), Q.cake, Q.reveal ? 8 * U * Q.reveal : 0);
       c.font = `${ps}px "Segoe UI Emoji", sans-serif`; Q.ppl.forEach((p, i) => c.fillText(p, cx + (i - (n - 1) / 2) * ps * 1.15, V.y + V.h - ps * 0.6)); }
-    else { const sz2 = Math.min(V.h * 0.6, V.w * 0.3); Q.pair.forEach(([nm, d], i) => { const px = cx + (i ? 1 : -1) * Math.min(V.w * 0.24, sz2 * 1.25); const ck = { sh: Q.sh, w: equal(d), s: Array.from({ length: d }, (_, k) => k === 0 && Q.reveal > 0) }; drawCake(c, px, V.y + sz2 * 0.6, sz2 * (Q.sh === 'bar' ? 0.7 : 0.9), ck, Q.reveal ? 6 * U : 0);
-      c.fillStyle = '#4e342e'; c.font = `800 ${Math.min(22 * U, sz2 * 0.16)}px "Segoe UI", sans-serif`; c.fillText(`${PET[nm]} ${nm}: ${readFrac(1, d)}`, px, V.y + sz2 * 1.25); }); }
+    else { const sz2 = Math.min(V.h * 0.56, V.w * 0.22), gp = Math.min(V.w * 0.32, sz2 * 1.9), vy = V.y + Math.max(0, (V.h - sz2 * 1.6) / 2); Q.pair.forEach(([nm, d], i) => { const px = cx + (i - 1) * gp, ck = { sh: Q.sh, w: Q.reveal ? equal(d) : [1], s: Array.from({ length: d }, (_, k) => k === 0 && Q.reveal > 0) }; drawCake(c, px, vy + sz2 * 0.56, sz2 * (Q.sh === 'bar' ? 0.72 : 0.95), ck, Q.reveal ? 6 * U : 0); // chỉ cắt bánh ra khi đã trả lời đúng
+      c.fillStyle = '#4e342e'; const f2 = clamp(sz2 * 0.15, 12, 22 * U); c.font = `800 ${f2}px "Segoe UI", sans-serif`; c.fillText(`${PET[nm]} ${nm}`, px, vy + sz2 * 1.16 + f2 * 0.5); c.fillText(readFrac(1, d), px, vy + sz2 * 1.16 + f2 * 1.75); }); }
     // đáp án
     for (const b of BTN) { const o = b.o, hov = inR(b, ptr.x, ptr.y) && !wait; c.globalAlpha = o.bad ? 0.35 : 1; c.fillStyle = 'rgba(0,0,0,0.2)'; roundRect(c, b.x + 3, b.y + 5, b.w, b.h, 16); c.fill(); c.fillStyle = Q.done && o.ok ? '#c8e6c9' : hov ? '#fff8e1' : '#fffdf7'; roundRect(c, b.x, b.y - (hov ? 3 : 0), b.w, b.h, 16); c.fill(); c.strokeStyle = Q.done && o.ok ? '#43a047' : '#d7a86e'; c.lineWidth = 3; c.stroke();
       const bx = b.x + b.w / 2, by = b.y + b.h / 2 - (hov ? 3 : 0);
       if (o.kind === 'frac') { drawFrac(c, bx, by - b.h * 0.08, Math.min(b.h * 0.3, 40 * U), o.k, o.n); c.font = `600 ${Math.min(b.h * 0.13, 15 * U)}px "Segoe UI", sans-serif`; c.fillStyle = '#8d6e63'; c.fillText(readFrac(o.k, o.n), bx, b.y + b.h - b.h * 0.12); }
       else if (o.kind === 'cake') drawCake(c, bx, by, Math.min(b.w, b.h) * (o.cake.sh === 'bar' ? 0.62 : 0.78), o.cake);
+      else if (o.kind === 'num') { c.fillStyle = '#4e342e'; c.font = `900 ${Math.min(b.h * 0.55, 56 * U)}px "Segoe UI", sans-serif`; c.fillText(o.v, bx, by); }
+      else if (!PET[o.t]) { c.fillStyle = '#4e342e'; c.font = `800 ${Math.min(b.h * 0.26, b.w * 0.15, 26 * U)}px "Segoe UI", sans-serif`; c.fillText(o.t, bx, by); }
       else { c.font = `${Math.min(b.h * 0.42, 44 * U)}px "Segoe UI Emoji", sans-serif`; c.fillText(PET[o.t], bx - b.w * 0.22, by); c.fillStyle = '#4e342e'; c.font = `800 ${Math.min(b.h * 0.3, 28 * U)}px "Segoe UI", sans-serif`; c.fillText(o.t, bx + b.w * 0.15, by); }
       c.globalAlpha = 1; }
     for (const p of parts) { c.globalAlpha = clamp(p.life, 0, 1); c.fillStyle = p.col; c.beginPath(); c.arc(p.x, p.y, 4 * U, 0, TAU); c.fill(); } c.globalAlpha = 1;
@@ -954,7 +994,7 @@ const GAME = {
   music(s, t) { const k = s % 16, ch = [[60, 64, 67], [57, 60, 64], [65, 69, 72], [67, 71, 74]][Math.floor(s / 16) % 4]; if (k % 4 === 0) pluck(mf(ch[0] - 12), t, 0.5, 0.1, musicBus, false); if (k % 4 === 2) pluck(mf(ch[1]), t, 0.3, 0.04, musicBus, true); if (k === 6 || k === 14) pluck(mf(ch[2] + 12), t, 0.3, 0.03, musicBus, true); }
 };
 document.addEventListener('click', e => { if (e.target.id === 'btnRe' && app === 'play') { kitSfx.click(); loadLevel(LV); } });
-window.__cb = { load: loadLevel, choose: i => choose(Q.opts[i]), get s() { return { qi, miss, won, type: Q && Q.type, prompt: Q && Q.prompt, ok: Q && Q.opts.findIndex(o => o.ok), opts: Q && Q.opts.map(o => o.kind === 'frac' ? o.k + '/' + o.n : o.kind === 'name' ? o.t : 'cake' + o.cake.w.length) }; } };
+window.__cb = { load: loadLevel, choose: i => choose(Q.opts[i]), get s() { return { qi, miss, won, type: Q && Q.type, prompt: Q && Q.prompt, ok: Q && Q.opts.findIndex(o => o.ok), opts: Q && Q.opts.map(o => o.kind === 'frac' ? o.k + '/' + o.n : o.kind === 'name' ? o.t : o.kind === 'num' ? o.v : 'cake' + o.cake.s.filter(Boolean).length + '/' + o.cake.w.length) }; } };
 
 boot();
 </script>
